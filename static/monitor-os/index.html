@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WebDevManish OS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #00d4ff;
+    --purple: #7b2fff;
+    --void: #020208;
+    --void2: #08081a;
+    --gray: #8892a4;
+    --white: #e8f0fe;
+    --green: #00ff88;
+    --border: rgba(0,212,255,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--void);
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── SCANLINES OVERLAY ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── GRID BG ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── TASKBAR ── */
+  #taskbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 32px;
+    background: rgba(2,2,8,0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .tb-logo {
+    color: var(--neon);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(0,212,255,0.7);
+    text-transform: uppercase;
+  }
+  .tb-sep { width: 1px; height: 16px; background: var(--border); }
+  .tb-tabs { display:flex; gap:4px; flex:1; }
+  .tb-tab {
+    padding: 2px 12px;
+    border: 1px solid transparent;
+    color: var(--gray);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .tb-tab:hover { color: var(--neon); border-color: rgba(0,212,255,0.2); }
+  .tb-tab.active { color: var(--neon); border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.05); }
+  #clock {
+    font-size: 10px;
+    color: var(--gray);
+    letter-spacing: 1px;
+  }
+  .online-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* ── SCREENS ── */
+  .screen { display:none; position:fixed; inset:32px 0 0 0; overflow:auto; padding:24px; }
+  .screen.active { display:block; }
+
+  /* ── HERO / HOME SCREEN ── */
+  #screen-home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  #screen-home.active { display:flex; }
+
+  .hero-name {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+  }
+  .hero-role {
+    font-size: 13px;
+    color: var(--gray);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .hero-role span { color: var(--neon); }
+  .hero-desc {
+    font-size: 12px;
+    color: var(--gray);
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.8;
+  }
+  .hero-btns { display:flex; gap:12px; }
+  .btn {
+    padding: 8px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    outline: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    color: var(--void);
+    font-weight: 700;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--neon);
+    border: 1px solid rgba(0,212,255,0.35);
+  }
+  .btn-outline:hover { background: rgba(0,212,255,0.08); border-color: var(--neon); }
+
+  .status-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--gray);
+    letter-spacing: 1px;
+  }
+  .status-dot { width:5px; height:5px; border-radius:50%; background:var(--green); }
+
+  /* ── ABOUT SCREEN ── */
+  .section-title {
+    font-size: 11px;
+    color: var(--neon);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .terminal-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+  }
+  .terminal-header {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .dot-r { background:#ff5f57; }
+  .dot-y { background:#febc2e; }
+  .dot-g { background:#28c840; }
+  .code-line { margin-bottom: 6px; }
+  .code-key { color: var(--neon); }
+  .code-str { color: var(--green); }
+  .code-num { color: var(--purple); }
+  .code-bracket { color: var(--purple); }
+  .code-comment { color: rgba(136,146,164,0.5); }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .info-item {
+    background: rgba(0,212,255,0.03);
+    border: 1px solid rgba(0,212,255,0.1);
+    padding: 12px;
+  }
+  .info-label { font-size: 9px; color: var(--gray); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .info-value { font-size: 16px; font-weight: 700; color: var(--white); }
+
+  /* ── PROJECTS SCREEN ── */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .project-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .project-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(0,212,255,0.04) 60%, transparent 70%);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  .project-card:hover::before { transform: translateX(200%); }
+  .project-card:hover { border-color: rgba(0,212,255,0.35); background: rgba(0,212,255,0.04); }
+  .project-num { font-size: 10px; color: rgba(0,212,255,0.4); margin-bottom: 8px; letter-spacing: 2px; }
+  .project-title { font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .project-sub { font-size: 10px; color: var(--neon); margin-bottom: 8px; }
+  .project-desc { font-size: 10px; color: var(--gray); line-height: 1.7; margin-bottom: 12px; }
+  .project-tags { display:flex; flex-wrap:wrap; gap:4px; }
+  .tag {
+    font-size: 9px;
+    padding: 2px 8px;
+    border: 1px solid rgba(123,47,255,0.25);
+    color: rgba(123,47,255,0.8);
+    background: rgba(123,47,255,0.05);
+    letter-spacing: 1px;
+  }
+
+  /* ── SKILLS SCREEN ── */
+  .skills-section { margin-bottom: 20px; }
+  .skills-cat-title {
+    font-size: 10px;
+    color: var(--purple);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .skills-cat-title::before { content:''; flex:1; height:1px; background:rgba(123,47,255,0.2); }
+  .skills-tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .skill-tag {
+    font-size: 10px;
+    padding: 4px 10px;
+    border: 1px solid rgba(0,212,255,0.2);
+    color: rgba(0,212,255,0.8);
+    background: rgba(0,212,255,0.04);
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .skill-tag:hover { border-color: var(--neon); color: var(--neon); background: rgba(0,212,255,0.1); }
+
+  /* ── CONTACT SCREEN ── */
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .contact-item {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--neon);
+    padding: 14px 16px;
+    transition: all 0.2s;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+  }
+  .contact-item:hover { background: rgba(0,212,255,0.05); border-left-color: var(--purple); }
+  .contact-icon { font-size: 18px; margin-bottom: 6px; }
+  .contact-label { font-size: 9px; color: var(--gray); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2px; }
+  .contact-val { font-size: 11px; color: var(--white); }
+
+  .avail-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid rgba(0,255,136,0.3);
+    background: rgba(0,255,136,0.05);
+    color: var(--green);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  /* ── TYPEWRITER ── */
+  #typewriter { display:inline; }
+  .cursor { display:inline-block; width:2px; height:14px; background:var(--neon); animation:blink 0.8s step-end infinite; vertical-align:middle; box-shadow:0 0 6px var(--neon); }
+  @keyframes blink { 50%{opacity:0;} }
+
+  /* ── NEON GLOW LINES ── */
+  .neon-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+    margin: 16px 0;
+    opacity: 0.4;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-track { background: var(--void); }
+  ::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.3); }
+</style>
+</head>
+<body>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <div class="tb-logo">WDM_OS</div>
+  <div class="tb-sep"></div>
+  <div class="tb-tabs">
+    <div class="tb-tab active" onclick="switchScreen('home',this)">~/home</div>
+    <div class="tb-tab" onclick="switchScreen('about',this)">./about</div>
+    <div class="tb-tab" onclick="switchScreen('projects',this)">/projects</div>
+    <div class="tb-tab" onclick="switchScreen('skills',this)">/skills</div>
+    <div class="tb-tab" onclick="switchScreen('contact',this)">/contact</div>
+  </div>
+  <div class="online-dot"></div>
+  <div id="clock"></div>
+</div>
+
+<!-- HOME SCREEN -->
+<div id="screen-home" class="screen active">
+  <div class="hero-name">Manish<br/>Prajapati</div>
+  <div class="hero-role">
+    <span id="typewriter"></span><span class="cursor"></span>
+  </div>
+  <div class="hero-desc">
+    Building fast, intelligent web experiences from Vasai, Maharashtra.<br/>
+    React · Next.js · SEO · Freelance Web Developer
+  </div>
+  <div class="hero-btns">
+    <button class="btn btn-primary" onclick="switchScreen('projects', document.querySelectorAll('.tb-tab')[2])">View Projects</button>
+    <button class="btn btn-outline" onclick="switchScreen('contact', document.querySelectorAll('.tb-tab')[4])">Get in Touch</button>
+  </div>
+  <div class="status-bar">
+    <div class="status-item"><div class="status-dot"></div>Available for freelance</div>
+    <div class="status-item">📍 Vasai, Maharashtra</div>
+    <div class="status-item">⭐ 4.7/5 client rating</div>
+  </div>
+</div>
+
+<!-- ABOUT SCREEN -->
+<div id="screen-about" class="screen">
+  <div class="section-title">// about.json</div>
+  <div class="terminal-card">
+    <div class="terminal-header">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+      <span style="font-size:10px;color:var(--gray);margin-left:8px;">~/identity.json</span>
+    </div>
+    <div class="code-line"><span class="code-bracket">{</span></div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"name"</span>: <span class="code-str">"Manish Prajapati"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"role"</span>: <span class="code-str">"Freelance React & Next.js Developer"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"location"</span>: <span class="code-str">"Vasai, Maharashtra, India"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"email"</span>: <span class="code-str">"manishpraja49@gmail.com"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"github"</span>: <span class="code-str">"github.com/souldew8"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"linkedin"</span>: <span class="code-str">"linkedin.com/in/manish-prajapati1232"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"stack"</span>: <span class="code-bracket">[</span><span class="code-str">"React"</span>, <span class="code-str">"Next.js"</span>, <span class="code-str">"Tailwind"</span>, <span class="code-str">"Vite"</span><span class="code-bracket">]</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"status"</span>: <span class="code-str">"Open to work"</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"rating"</span>: <span class="code-num">4.7</span>,</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="code-key">"pricing"</span>: <span class="code-str">"₹2,000 – ₹1,50,000 INR"</span></div>
+    <div class="code-line"><span class="code-bracket">}</span></div>
+  </div>
+  <div class="info-grid">
+    <div class="info-item"><div class="info-label">Projects Delivered</div><div class="info-value">20+</div></div>
+    <div class="info-item"><div class="info-label">Client Rating</div><div class="info-value">4.7 ⭐</div></div>
+    <div class="info-item"><div class="info-label">Avg Timeline</div><div class="info-value">1–3 wks</div></div>
+    <div class="info-item"><div class="info-label">Location</div><div class="info-value">Vasai 📍</div></div>
+  </div>
+</div>
+
+<!-- PROJECTS SCREEN -->
+<div id="screen-projects" class="screen">
+  <div class="section-title">// projects/</div>
+  <div class="projects-grid">
+    <div class="project-card">
+      <div class="project-num">01 /</div>
+      <div class="project-title">Local Business Websites</div>
+      <div class="project-sub">React + SEO + Tailwind CSS</div>
+      <div class="project-desc">Fast, SEO-optimized websites for local businesses in Vasai, Mumbai & Maharashtra. Google-ranked, mobile-first.</div>
+      <div class="project-tags"><span class="tag">React</span><span class="tag">SEO</span><span class="tag">Tailwind</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">02 /</div>
+      <div class="project-title">React Web Applications</div>
+      <div class="project-sub">Next.js + Vite + TypeScript</div>
+      <div class="project-desc">Scalable React SPAs and Next.js apps for startups & growing businesses. Performance-first, clean architecture.</div>
+      <div class="project-tags"><span class="tag">Next.js</span><span class="tag">Vite</span><span class="tag">TypeScript</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">03 /</div>
+      <div class="project-title">Portfolio & Personal Sites</div>
+      <div class="project-sub">Framer Motion + React</div>
+      <div class="project-desc">Stunning portfolio websites for designers, developers & freelancers. Animated, responsive, memorable.</div>
+      <div class="project-tags"><span class="tag">Framer Motion</span><span class="tag">React</span><span class="tag">GSAP</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">04 /</div>
+      <div class="project-title">Landing Pages</div>
+      <div class="project-sub">High-conversion design</div>
+      <div class="project-desc">Conversion-focused landing pages with strong CTAs, fast load times, and clear messaging. Starting ₹2,000.</div>
+      <div class="project-tags"><span class="tag">HTML/CSS</span><span class="tag">React</span><span class="tag">SEO</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">05 /</div>
+      <div class="project-title">webdevmanish.in</div>
+      <div class="project-sub">This very site</div>
+      <div class="project-desc">Personal portfolio & freelance platform. React + Vite + JSON-LD schema. Ranks for "web developer Vasai".</div>
+      <div class="project-tags"><span class="tag">React</span><span class="tag">Vite</span><span class="tag">JSON-LD</span></div>
+    </div>
+    <div class="project-card">
+      <div class="project-num">06 /</div>
+      <div class="project-title">Website Redesigns</div>
+      <div class="project-sub">Migration & modernization</div>
+      <div class="project-desc">Transform outdated sites into modern React-powered experiences with improved Core Web Vitals & SEO scores.</div>
+      <div class="project-tags"><span class="tag">React</span><span class="tag">Performance</span><span class="tag">CWV</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- SKILLS SCREEN -->
+<div id="screen-skills" class="screen">
+  <div class="section-title">// skills.config.ts</div>
+  <div class="skills-section">
+    <div class="skills-cat-title">Frontend</div>
+    <div class="skills-tags">
+      <span class="skill-tag">React.js</span><span class="skill-tag">Next.js</span><span class="skill-tag">TypeScript</span>
+      <span class="skill-tag">Vite</span><span class="skill-tag">Tailwind CSS</span><span class="skill-tag">Framer Motion</span>
+      <span class="skill-tag">GSAP</span><span class="skill-tag">HTML5</span><span class="skill-tag">CSS3</span>
+    </div>
+  </div>
+  <div class="neon-line"></div>
+  <div class="skills-section">
+    <div class="skills-cat-title">SEO & Performance</div>
+    <div class="skills-tags">
+      <span class="skill-tag">JSON-LD Schema</span><span class="skill-tag">Core Web Vitals</span><span class="skill-tag">Semantic HTML</span>
+      <span class="skill-tag">Sitemap.xml</span><span class="skill-tag">Google Search Console</span><span class="skill-tag">Lighthouse</span>
+    </div>
+  </div>
+  <div class="neon-line"></div>
+  <div class="skills-section">
+    <div class="skills-cat-title">Backend & Tools</div>
+    <div class="skills-tags">
+      <span class="skill-tag">Node.js</span><span class="skill-tag">Git</span><span class="skill-tag">Webpack</span>
+      <span class="skill-tag">Vercel</span><span class="skill-tag">Firebase</span><span class="skill-tag">REST APIs</span>
+      <span class="skill-tag">Figma</span><span class="skill-tag">VS Code</span>
+    </div>
+  </div>
+  <div class="neon-line"></div>
+  <div class="skills-section">
+    <div class="skills-cat-title">Languages</div>
+    <div class="skills-tags">
+      <span class="skill-tag">JavaScript</span><span class="skill-tag">TypeScript</span><span class="skill-tag">HTML</span>
+      <span class="skill-tag">CSS / SCSS</span><span class="skill-tag">Python (basics)</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT SCREEN -->
+<div id="screen-contact" class="screen">
+  <div class="section-title">// contact.ts</div>
+  <div class="avail-badge"><div class="status-dot"></div>Currently available for freelance projects</div>
+  <div class="contact-grid">
+    <a class="contact-item" href="mailto:manishpraja49@gmail.com">
+      <div class="contact-icon">✉</div>
+      <div class="contact-label">Email</div>
+      <div class="contact-val">manishpraja49@gmail.com</div>
+    </a>
+    <a class="contact-item" href="https://github.com/souldew8" target="_blank">
+      <div class="contact-icon">⌥</div>
+      <div class="contact-label">GitHub</div>
+      <div class="contact-val">github.com/souldew8</div>
+    </a>
+    <a class="contact-item" href="https://linkedin.com/in/manish-prajapati1232" target="_blank">
+      <div class="contact-icon">◈</div>
+      <div class="contact-label">LinkedIn</div>
+      <div class="contact-val">manish-prajapati1232</div>
+    </a>
+    <a class="contact-item" href="https://instagram.com/manish_prajapati1232" target="_blank">
+      <div class="contact-icon">◇</div>
+      <div class="contact-label">Instagram</div>
+      <div class="contact-val">@manish_prajapati1232</div>
+    </a>
+    <div class="contact-item">
+      <div class="contact-icon">📞</div>
+      <div class="contact-label">Phone / WhatsApp</div>
+      <div class="contact-val">+91 9137241025</div>
+    </div>
+    <div class="contact-item">
+      <div class="contact-icon">📍</div>
+      <div class="contact-label">Location</div>
+      <div class="contact-val">Vasai, Maharashtra, India</div>
+    </div>
+  </div>
+  <div class="neon-line"></div>
+  <div style="font-size:10px;color:var(--gray);line-height:2;">
+    <span style="color:var(--neon);">→</span> Free 30-min consultation available<br/>
+    <span style="color:var(--neon);">→</span> Fixed pricing, no hidden fees<br/>
+    <span style="color:var(--neon);">→</span> Delivery: 3 days – 3 weeks<br/>
+    <span style="color:var(--neon);">→</span> Serving: Vasai · Virar · Mumbai · Maharashtra · India
+  </div>
+</div>
+
+<script>
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('en-IN', {hour12:false});
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Screen switching
+  function switchScreen(name, tab) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tb-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    if(tab) tab.classList.add('active');
+  }
+
+  // Typewriter for roles
+  const roles = [
+    'React Developer',
+    'Next.js Engineer',
+    'SEO Specialist',
+    'Freelance Dev — Vasai',
+    'Frontend Builder'
+  ];
+  let ri = 0, ci = 0, deleting = false;
+  const tw = document.getElementById('typewriter');
+
+  function type() {
+    const current = roles[ri];
+    if (!deleting) {
+      tw.textContent = current.slice(0, ci + 1);
+      ci++;
+      if (ci === current.length) { deleting = true; setTimeout(type, 1800); return; }
+    } else {
+      tw.textContent = current.slice(0, ci - 1);
+      ci--;
+      if (ci === 0) { deleting = false; ri = (ri + 1) % roles.length; }
+    }
+    setTimeout(type, deleting ? 40 : 70);
+  }
+  setTimeout(type, 600);
+
+  // Bubble mouse events to parent for camera
+  document.addEventListener('mousemove', (e) => {
+    window.parent.postMessage({ type: 'mousemove', clientX: e.clientX, clientY: e.clientY }, '*');
+  });
+  document.addEventListener('mousedown', () => window.parent.postMessage({ type: 'mousedown' }, '*'));
+  document.addEventListener('mouseup', () => window.parent.postMessage({ type: 'mouseup' }, '*'));
+  document.addEventListener('keydown', (e) => window.parent.postMessage({ type: 'keydown', key: e.key }, '*'));
+</script>
+</body>
+</html>
